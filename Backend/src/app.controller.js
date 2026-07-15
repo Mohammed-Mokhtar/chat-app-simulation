@@ -6,13 +6,18 @@ import userRouter from "./module/users/users.controller.js";
 import messageRouter from "./module/messages/message.controller.js";
 import cors from "cors";
 
-export const bootstrap = () => {
+export const bootstrap = async () => {
   const app = express();
 
   app.use(express.json());
-  app.use(cors());
+  app.use(
+    cors({
+      origin: process.env.CLIENT_URL || true,
+      credentials: true,
+    }),
+  );
 
-  databaseConnection();
+  await databaseConnection();
 
   app.use("/auth", authRouter);
   app.use("/users", userRouter);
@@ -23,7 +28,10 @@ export const bootstrap = () => {
   });
 
   const io = new Server(server, {
-    cors: "*",
+    cors: {
+      origin: process.env.CLIENT_URL || true,
+      credentials: true,
+    },
   });
 
   io.on("connection", (socket) => {
@@ -40,6 +48,9 @@ export const bootstrap = () => {
     });
 
     socket.on("sendMessage", ({ roomId, message, senderId }) => {
+      console.log(`message sent from the server and the roomId:${roomId}`);
+      console.log(`message:${message}`);
+      console.log(`senderId:${senderId}`);
       io.to(roomId).emit("receiveMessage", {
         roomId,
         message,
